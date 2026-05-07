@@ -146,7 +146,7 @@ export default function DemoDaysPage() {
 
             <div className="relative aspect-632/306 min-h-[200px] overflow-hidden rounded-3xl sm:min-h-[240px]">
               <Image
-                src="/assets/images/programs/demo-days.jpg"
+                src="/assets/images/programs/demo2.jpg"
                 alt="Team presenting at Demo Days"
                 fill
                 className="object-cover"

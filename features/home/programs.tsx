@@ -30,7 +30,7 @@ const programs = [
       "Every build cycle ends in a public demo. Ideas get pressure-tested by real audiences, mentors, and the broader ecosystem, forcing quality and clarity.",
     cta: "Explore",
     href: "/innovation/demo-days",
-    image: "/assets/images/programs/demo-days.jpg",
+    image: "/assets/images/programs/demo2.jpg",
     imageAlt: "Demo day presentation with audience",
     isPhoto: true,
   },
