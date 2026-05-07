@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+:root {
+  --background: #fafafa;
+  --foreground: #212120;
+  --muted: #efefef;
+  --muted-foreground: #565656;
+  --card: #ffffff;
+  --border: #ebebeb;
+  --primary: #177ae5;
+  --primary-foreground: #ffffff;
+  --secondary: #ebf4ff;
+  --secondary-foreground: #212120;
+  --ring: #177ae5;
+
+  /* Brand tokens */
+  --brand: #177ae5;
+  --brand-hover: #1268c5;
+  --brand-light: #bfdeff;
+  --brand-surface: #ebf4ff;
+  --brand-gradient: linear-gradient(180deg, #bfdeff 0%, #177ae5 100%);
+
+  /* Neutral palette */
+  --black: #000000;
+  --white: #ffffff;
+  --dark: #212120;
+  --neutral-700: #565656;
+  --neutral-600: #636363;
+  --neutral-400: #c4c4c4;
+  --neutral-300: #d6d6d6;
+  --neutral-200: #efeeee;
+  --muted-border: #efefef;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-sans), ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-light: var(--brand-light);
+  --color-brand-surface: var(--brand-surface);
+  --color-dark: var(--dark);
+  --color-muted-border: var(--muted-border);
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@keyframes playground-marquee-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes playground-marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Named without `animate-*` so Tailwind does not treat them as core utilities */
+@layer utilities {
+  /* Negative delay = start mid-cycle so rows don’t align at “the beginning” */
+  .playground-marquee-track-left {
+    animation: playground-marquee-left 260s linear infinite;
+    animation-delay: -82s;
+    will-change: transform;
+  }
+
+  .playground-marquee-track-right {
+    animation: playground-marquee-right 260s linear infinite;
+    animation-delay: -152s;
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .playground-marquee-track-left,
+    .playground-marquee-track-right {
+      animation: none;
+      animation-delay: 0s;
+      will-change: auto;
+    }
+  }
+}

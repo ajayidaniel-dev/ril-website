@@ -1,0 +1,390 @@
+# Frontend Integration Guide
+
+This document explains how the website frontend should read content from the RIL Strapi CMS.
+
+For Strapi REST API conventions, query syntax, filtering, sorting, pagination, and population patterns, refer to the official Strapi 5 documentation:
+
+- [Strapi 5 REST API documentation](https://docs.strapi.io/cms/api/rest)
+- [Strapi 5 REST populate and select](https://docs.strapi.io/cms/api/rest/populate-select)
+- [Strapi 5 REST filters](https://docs.strapi.io/cms/api/rest/filters)
+- [Strapi 5 REST sort and pagination](https://docs.strapi.io/cms/api/rest/sort-pagination)
+- [Strapi 5 OpenAPI specification](https://docs-v5.strapi.io/cms/api/openapi)
+
+The generated OpenAPI spec for this CMS is available at:
+
+```txt
+docs/openapi.json
+```
+
+You can import that file into Swagger Editor, Postman, Stoplight, Redocly, or another OpenAPI-compatible tool.
+
+## Base URL
+
+The frontend should integrate with the production Strapi CMS on Railway:
+
+```txt
+https://ril-cms-strapi-production.up.railway.app
+```
+
+All REST endpoints are prefixed with `/api`.
+
+Example:
+
+```txt
+GET https://ril-cms-strapi-production.up.railway.app/api/blog-posts
+```
+
+## Public Read Access
+
+The Strapi public role has `find` and `findOne` enabled for website content. Frontend read requests can call the published content endpoints directly.
+
+Example:
+
+```ts
+const response = await fetch(`${CMS_URL}/api/blog-posts?populate=*`);
+```
+
+Only published content is returned by public read endpoints. Keep create, update, and delete permissions disabled for the public role.
+
+## Response Shape
+
+Strapi 5 REST responses usually return data in this shape:
+
+```json
+{
+  "data": [],
+  "meta": {
+    "pagination": {}
+  }
+}
+```
+
+For single-record lookups by slug, Strapi still returns an array because filters are list queries:
+
+```txt
+GET /api/blog-posts?filters[slug][$eq]=example-slug
+```
+
+Use the first item in `data`.
+
+## Common Query Patterns
+
+Populate related content and media:
+
+```txt
+?populate=coverImage,categories,tags
+```
+
+Filter by slug:
+
+```txt
+?filters[slug][$eq]=example-slug
+```
+
+Sort newest first:
+
+```txt
+?sort=publishDate:desc
+```
+
+Paginate:
+
+```txt
+?pagination[page]=1&pagination[pageSize]=10
+```
+
+Only request selected fields:
+
+```txt
+?fields=title,slug,excerpt,publishDate
+```
+
+Combine query params with `&`:
+
+```txt
+/api/blog-posts?fields=title,slug&populate=coverImage&sort=publishDate:desc
+```
+
+For nested relations and media, use Strapi's bracket query syntax as documented in the Strapi 5 REST API docs.
+
+## Media URLs
+
+Media fields return file objects with a `url`.
+
+If the URL starts with `/uploads`, prefix it with the CMS base URL:
+
+```ts
+function getMediaUrl(path?: string | null) {
+  if (!path) return null;
+  if (path.startsWith("http")) return path;
+  return `${CMS_URL}${path}`;
+}
+```
+
+Railway stores uploads on a persistent volume mounted at:
+
+```txt
+/app/public/uploads
+```
+
+## Blog API
+
+### List Blog Posts
+
+Use this for the blog index page:
+
+```txt
+GET /api/blog-posts?fields=title,slug,excerpt,publishDate,authorName&populate=coverImage,categories,tags,seo.shareImage&sort=publishDate:desc&pagination[page]=1&pagination[pageSize]=10
+```
+
+Important fields:
+
+- `title`
+- `slug`
+- `excerpt`
+- `coverImage`
+- `body`
+- `authorName`
+- `publishDate`
+- `categories`
+- `tags`
+- `seo`
+
+### Get Blog Post By Slug
+
+Use this for a blog detail page:
+
+```txt
+GET /api/blog-posts?filters[slug][$eq]=my-post-slug&populate=coverImage,categories,tags,seo.shareImage
+```
+
+The `body` field uses Strapi Blocks rich text. Render it with a Strapi Blocks renderer or a custom renderer that supports the Blocks JSON format.
+
+### List Blog Categories
+
+```txt
+GET /api/blog-categories?fields=name,slug,description&sort=name:asc
+```
+
+### List Tags
+
+```txt
+GET /api/tags?fields=name,slug,description&sort=name:asc
+```
+
+## Events API
+
+Events support single-day and multi-day events through `startDateTime` and `endDateTime`.
+
+### List Events
+
+Use this for the events listing page:
+
+```txt
+GET /api/events?fields=title,slug,summary,startDateTime,endDateTime,timezone,status,locationType,venueName,city,country&populate=heroImage,eventType,categories,seo.shareImage&sort=startDateTime:asc&pagination[page]=1&pagination[pageSize]=12
+```
+
+Important fields:
+
+- `title`
+- `slug`
+- `summary`
+- `heroImage`
+- `eventOverview`
+- `startDateTime`
+- `endDateTime`
+- `timezone`
+- `status`
+- `locationType`
+- `venueName`
+- `address`
+- `city`
+- `country`
+- `onlineUrl`
+- `registrationUrl`
+- `gallery`
+- `aboutSections`
+- `objectives`
+- `eventType`
+- `categories`
+- `eventSpeakers`
+- `eventPartners`
+- `seo`
+
+### Get Event By Slug
+
+Use this for an event detail page:
+
+```txt
+GET /api/events?filters[slug][$eq]=event-slug&populate=heroImage,gallery,eventType,categories,aboutSections,objectives,eventSpeakers.speaker,eventSpeakers.speaker.headshot,eventSpeakers.speakerType,eventPartners.partner,eventPartners.partner.logo,seo.shareImage
+```
+
+Notes:
+
+- `eventOverview` is rich text for the top overview section.
+- `aboutSections` is a repeatable component with `heading` and `body`.
+- `objectives` is a repeatable component with `heading` and `body`.
+- `eventSpeakers` connects speakers to an event with event-specific role, session title, topic, and sort order.
+- `eventPartners` connects partners to an event with event-specific tier and sort order.
+
+### Upcoming Events
+
+```txt
+GET /api/events?filters[status][$eq]=upcoming&populate=heroImage,eventType,categories&sort=startDateTime:asc
+```
+
+### Past Events
+
+```txt
+GET /api/events?filters[status][$eq]=past&populate=heroImage,eventType,categories&sort=startDateTime:desc
+```
+
+### Event Categories
+
+```txt
+GET /api/event-categories?fields=name,slug,description&sort=name:asc
+```
+
+### Event Types
+
+```txt
+GET /api/event-types?fields=name,slug,description&sort=name:asc
+```
+
+## Speakers API
+
+Speakers are reusable profiles. Event-specific speaker roles are stored on `event-speakers`.
+
+### List Speakers
+
+```txt
+GET /api/speakers?fields=name,slug,title,organization,featured&populate=headshot&sort=name:asc
+```
+
+### Get Speaker By Slug
+
+```txt
+GET /api/speakers?filters[slug][$eq]=speaker-slug&populate=headshot,eventSpeakers.event,eventSpeakers.speakerType
+```
+
+### Speaker Types
+
+```txt
+GET /api/speaker-types?fields=name,slug,description&sort=name:asc
+```
+
+Examples of speaker types:
+
+- Keynote
+- Panelist
+- Judge
+- Moderator
+- Facilitator
+
+## Partners API
+
+Partners are reusable profiles. Event-specific partner tiers are stored on `event-partners`.
+
+### List Partners
+
+```txt
+GET /api/partners?fields=name,slug,websiteUrl,description&populate=logo&sort=name:asc
+```
+
+### Get Partner By Slug
+
+```txt
+GET /api/partners?filters[slug][$eq]=partner-slug&populate=logo,eventPartners.event
+```
+
+## Projects API
+
+Projects support list cards and full detail pages.
+
+### List Projects
+
+Use this for the projects listing page:
+
+```txt
+GET /api/projects?fields=name,slug,shortDescription&populate=thumbnail,category,tags,seo.shareImage&sort=name:asc&pagination[page]=1&pagination[pageSize]=12
+```
+
+Important fields:
+
+- `name`
+- `slug`
+- `shortDescription`
+- `thumbnail`
+- `heroImage`
+- `details`
+- `contributors`
+- `category`
+- `tags`
+- `seo`
+
+### Get Project By Slug
+
+Use this for a project detail page:
+
+```txt
+GET /api/projects?filters[slug][$eq]=project-slug&populate=heroImage,thumbnail,category,tags,contributors,seo.shareImage
+```
+
+Notes:
+
+- `details` uses Strapi Blocks rich text.
+- `contributors` is a repeatable component with `name` and `role`.
+
+### Project Categories
+
+```txt
+GET /api/project-categories?fields=name,slug,description&sort=name:asc
+```
+
+## Recommended Frontend Environment Variables
+
+Use environment variables in the website project:
+
+```env
+CMS_URL=https://ril-cms-strapi-production.up.railway.app
+```
+
+Public read requests only need the production CMS base URL.
+
+## TypeScript Integration Options
+
+The generated OpenAPI file can be used to generate TypeScript types or clients.
+
+Common tools:
+
+- `openapi-typescript`
+- `openapi-fetch`
+- Postman collection import
+- Swagger UI
+- Redocly
+
+Example:
+
+```sh
+npx openapi-typescript docs/openapi.json -o src/types/strapi-api.ts
+```
+
+## Regenerating API Docs
+
+Regenerate the OpenAPI file whenever content types or routes change:
+
+```sh
+DATABASE_CLIENT=sqlite DATABASE_FILENAME=.tmp/openapi.db yarn strapi openapi generate --output ./docs/openapi.json
+```
+
+The SQLite override avoids requiring a local PostgreSQL role while generating docs.
+
+## Publishing And Permissions Checklist
+
+Before frontend integration:
+
+- Publish the content that should appear on the website.
+- Confirm the frontend can access media URLs.
+- Confirm the needed relations are included with `populate`.
+- Confirm pagination limits are suitable for the website.
+- Keep write, update, and delete permissions disabled for frontend access.
